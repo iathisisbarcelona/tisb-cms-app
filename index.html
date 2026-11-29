@@ -2,11 +2,13 @@
 <html lang="ca">
 <head>
 <meta charset="utf-8">
-<!-- Pàgina pont del TISB CMS: dona al CMS la icona i la pantalla completa a la pantalla d'inici del mòbil.
-     No desa res: l'enllaç personal arriba a la part # de l'adreça (no s'envia mai a aquest servidor) i només es passa al CMS de Google. -->
+<!-- Pàgina pont del TISB CMS: dona al CMS la icona i la pantalla completa a la pantalla d'inici del mòbil (iPhone i Android).
+     L'enllaç personal arriba a la part # de l'adreça (no s'envia mai a aquest servidor) i només es passa al CMS de Google.
+     iPhone: la drecera guarda l'adreça amb el #. Android i Chrome d'ordinador: s'instal·la com a aplicació (manifest, només fora d'iOS)
+     i l'enllaç es guarda en aquest dispositiu (localStorage d'aquest origen) perquè l'aplicació instal·lada arrenca sense #. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://script.google.com; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://script.google.com; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -34,7 +36,14 @@
 (function () {
   // URL de l'app d'Apps Script (CONFIG › app.url). Sense la clau personal no dona accés a res.
   var APP = 'https://script.google.com/macros/s/AKfycbwzTyRs-55Tv_KwGW2o6Lxm11Jo9CHPxPEmTIYl9snF2IXYIIDrz2ZvZ4yNCaa9aT1B/exec';
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var m = location.hash.match(/[#&]k=([A-Za-z0-9_\-]{16,200})/), k = m ? m[1] : '';
+  // Android / Chrome: manifest per instal·lar-la a pantalla completa (a iOS no: la drecera ha de guardar l'adreça amb el #)
+  if (!ios) {
+    var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
+    try { if (k) localStorage.setItem('tisb_k', k); else k = (localStorage.getItem('tisb_k') || '').replace(/[^A-Za-z0-9_\-]/g, ''); } catch (e) { /* sense emmagatzematge */ }
+    if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) { /* opcional */ } }
+  }
   var app = document.getElementById('app'), msg = document.getElementById('msg');
   var standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
   function obre() { msg.innerHTML = ''; app.src = APP + '?k=' + encodeURIComponent(k); app.style.display = 'block'; }
@@ -43,11 +52,10 @@
     return;
   }
   if (standalone) { obre(); return; }
-  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   msg.innerHTML = '<div class="caixa"><img src="apple-touch-icon.png" alt=""><h1>Desa el CMS a la pantalla d\'inici</h1>' +
     (ios ? '<ol><li>Toca <b>Compartir</b> (el quadrat amb la fletxa).</li><li>Tria <b>Afegir a la pantalla d\'inici</b>.</li><li>Toca <b>Afegir</b>.</li></ol>'
-         : '<ol><li>Obre el menú del navegador (⋮).</li><li>Tria <b>Afegir a la pantalla d\'inici</b> o <b>Instal·lar l\'aplicació</b>.</li></ol>') +
-    '<p class="g">Porta el teu enllaç personal: no comparteixis aquesta pàgina ni la icona.</p><button type="button" id="ara">Obrir el CMS ara</button></div>';
+         : '<ol><li>Obre el menú del navegador (⋮).</li><li>Tria <b>Instal·lar l\'aplicació</b> o <b>Afegir a la pantalla d\'inici</b> (a l\'ordinador: <b>Desa i comparteix › Instal·la</b>).</li><li>Confirma <b>Instal·lar</b>.</li></ol>') +
+    '<p class="g">Porta el teu enllaç personal' + (ios ? '' : ', que queda guardat en aquest dispositiu') + ': no comparteixis aquesta pàgina ni la icona.</p><button type="button" id="ara">Obrir el CMS ara</button></div>';
   document.getElementById('ara').onclick = obre;
 })();
 </script>
